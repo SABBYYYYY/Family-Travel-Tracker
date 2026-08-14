@@ -17,13 +17,16 @@ db.connect();
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(express.static("public"));
 
-let currentUserId=1;
+let currentUserId = 1;
 
-let users=[];
-let result=await db.query("Select * from users");
-users=result.rows;
+let users = [];
+let result = await db.query("Select * from users");
+users = result.rows;
 async function checkVisisted() {
-  const result = await db.query("SELECT country_code FROM visited_countries where user_id=($1)",[currentUserId]);
+  const result = await db.query(
+    "SELECT country_code FROM visited_countries where user_id=($1)",
+    [currentUserId],
+  );
   let countries = [];
   result.rows.forEach((country) => {
     countries.push(country.country_code);
@@ -36,7 +39,7 @@ app.get("/", async (req, res) => {
     countries: countries,
     total: countries.length,
     users: users,
-    color: users[currentUserId-1].color,
+    color: users[currentUserId - 1].color,
   });
 });
 app.post("/add", async (req, res) => {
@@ -44,7 +47,7 @@ app.post("/add", async (req, res) => {
   try {
     const result = await db.query(
       "SELECT country_code FROM countries WHERE LOWER(country_name) LIKE '%' || $1 || '%';",
-      [input.toLowerCase()]
+      [input.toLowerCase()],
     );
 
     const data = result.rows.at(-1);
@@ -52,7 +55,7 @@ app.post("/add", async (req, res) => {
     try {
       await db.query(
         "INSERT INTO visited_countries (country_code, user_id) VALUES ($1,$2)",
-        [countryCode, currentUserId]
+        [countryCode, currentUserId],
       );
       res.redirect("/");
     } catch (err) {
@@ -64,45 +67,45 @@ app.post("/add", async (req, res) => {
 });
 
 app.post("/user", async (req, res) => {
-  if(req.body.add==="new"){
+  if (req.body.add === "new") {
     return res.redirect("/new");
   }
-  currentUserId=req.body.user;
+  currentUserId = req.body.user;
   console.log(currentUserId);
 
-
   const countries = await checkVisisted();
-    res.render("index.ejs", {
+  res.render("index.ejs", {
     countries: countries,
     total: countries.length,
     users: users,
-    color: users[currentUserId-1].color,
+    color: users[currentUserId - 1].color,
   });
-
 });
 
-app.get("/new",(req,res)=>{
-
+app.get("/new", (req, res) => {
   res.render("new.ejs");
-})
-
+});
 
 app.post("/new", async (req, res) => {
   //Hint: The RETURNING keyword can return the data that was inserted.
   let name = req.body.name;
   let color = req.body.color;
-  result=await db.query("Select id from users order by id desc limit 1");
-  currentUserId=result.rows[0].id;
-  const newUserId=await db.query("Insert into users values ($1,$2,$3)",[++currentUserId,name,color]);
-  
-  result=await db.query("Select * from users");
-  users=result.rows;
+  result = await db.query("Select id from users order by id desc limit 1");
+  currentUserId = result.rows[0].id;
+  const newUserId = await db.query("Insert into users values ($1,$2,$3)", [
+    ++currentUserId,
+    name,
+    color,
+  ]);
+
+  result = await db.query("Select * from users");
+  users = result.rows;
   const countries = await checkVisisted();
-    res.render("index.ejs", {
+  res.render("index.ejs", {
     countries: countries,
     total: countries.length,
     users: users,
-    color: users[currentUserId-1].color,
+    color: users[currentUserId - 1].color,
   });
   //https://www.postgresql.org/docs/current/dml-returning.html
 });
